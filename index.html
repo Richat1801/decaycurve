@@ -22,39 +22,34 @@
   .wrap{max-width:1080px; margin:0 auto; padding:0 20px;}
   a{color:var(--lime);}
 
-  /* ---------- HERO ---------- */
-  .hero{position:relative; overflow:hidden;
-    background:linear-gradient(140deg,#050604 0%,#0b1206 55%,#16240a 100%);}
-  .hero::before{content:""; position:absolute; inset:0;
-    background:
-      radial-gradient(620px 320px at 88% -60px, rgba(184,230,46,.20), transparent 62%),
-      radial-gradient(520px 300px at 4% 115%, rgba(240,86,79,.12), transparent 60%),
-      linear-gradient(rgba(184,230,46,.05) 1px, transparent 1px),
-      linear-gradient(90deg, rgba(184,230,46,.05) 1px, transparent 1px);
-    background-size:auto,auto,44px 44px,44px 44px;}
-  .hero-inner{position:relative; padding:46px 0 96px;}
-  .brand{display:flex; align-items:center; gap:14px;}
-  .logo{width:54px; height:54px; border-radius:15px; flex:none;
-    background:linear-gradient(145deg, rgba(184,230,46,.20), rgba(184,230,46,.04));
-    border:1px solid rgba(184,230,46,.4); display:flex; align-items:center; justify-content:center;
-    box-shadow:0 12px 26px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);}
-  .brand h1{font-size:41px; font-weight:800; letter-spacing:-.6px; line-height:1;}
-  .brand h1 .curve{background:linear-gradient(90deg,#d6f75a,#8fbf14); -webkit-background-clip:text; background-clip:text; color:transparent;}
-  .brand .sub{color:#9db37c; font-size:13px; margin-top:5px; letter-spacing:.15em; text-transform:uppercase; font-weight:600;}
-  .hero p.lede{margin-top:24px; font-size:20px; line-height:1.52; max-width:660px; color:#d9e4c3;}
-  .hero p.lede b{color:#fff;}
-  .hero p.lede .die{color:#ff7a73; font-weight:700;}
-  .hero p.lede .live{color:var(--lime); font-weight:700;}
-  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:22px;}
-  .chip{font-size:12.5px; font-weight:600; color:#cfe0ab; background:rgba(184,230,46,.07);
-    border:1px solid rgba(184,230,46,.22); padding:6px 12px; border-radius:999px; backdrop-filter:blur(4px);}
-  .chip b{color:#fff;}
+  /* ---------- MASTHEAD (field-report layout) ---------- */
+  .mast{border-bottom:1px solid var(--line2); background:var(--bg);}
+  .mastbar{display:flex; align-items:center; gap:12px; padding-top:18px; padding-bottom:14px; border-bottom:1px solid var(--line); flex-wrap:wrap;}
+  .logo{width:34px; height:34px; border-radius:9px; flex:none;
+    background:rgba(184,230,46,.08); border:1px solid rgba(184,230,46,.35);
+    display:flex; align-items:center; justify-content:center;}
+  .mbrand{display:flex; align-items:center; gap:11px; font-size:19px; font-weight:800; letter-spacing:-.3px;}
+  .mbrand .curve{color:var(--lime);}
+  .mmeta{margin-left:auto; font-size:11.5px; font-weight:700; letter-spacing:.13em; text-transform:uppercase; color:var(--muted); text-align:right;}
+  .mmeta b{color:var(--ink2);}
+  .headline{padding-top:34px; padding-bottom:30px;}
+  .eyebrow{font-size:12px; font-weight:800; letter-spacing:.18em; text-transform:uppercase; color:var(--lime);}
+  .bigstat{font-size:104px; font-weight:800; letter-spacing:-3px; line-height:.98; margin-top:14px; color:#fff;}
+  .bigstat small{font-size:30px; font-weight:700; letter-spacing:-.5px; color:var(--ink2);}
+  .bigline{font-size:21px; line-height:1.45; color:var(--ink); max-width:620px; margin-top:10px;}
+  .bigline b{color:var(--lime);}
+  .headline p.lede{margin-top:18px; font-size:16.5px; line-height:1.6; max-width:680px; color:var(--ink2);}
+  .headline p.lede b{color:var(--ink);}
+  .headline p.lede .die{color:#ff7a73; font-weight:700;}
+  .headline p.lede .live{color:var(--lime); font-weight:700;}
+  .metalist{margin-top:20px; padding-top:14px; border-top:1px solid var(--line); font-size:12.5px; font-weight:600; color:var(--muted); display:flex; flex-wrap:wrap; gap:6px 18px;}
+  .metalist b{color:var(--ink2);}
 
-  /* ---------- KPI BAND ---------- */
-  .kpiband{position:relative; margin-top:-64px; z-index:3; display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
-  .kverdict{margin-top:12px; padding:13px 18px; border-radius:12px; background:#0b0e08; border:1px solid rgba(184,230,46,.35); color:var(--ink); font-weight:700; font-size:15px;}
-  .kpi{background:linear-gradient(160deg,var(--card2),var(--card)); border:1px solid var(--line2); border-radius:var(--radius);
-    padding:20px; box-shadow:var(--shadow);}
+  /* ---------- STAT STRIP ---------- */
+  .kpiband{display:grid; grid-template-columns:repeat(4,1fr); margin-top:28px; border-top:1px solid var(--line2); border-bottom:1px solid var(--line2);}
+  .kverdict{margin-top:16px; padding:2px 0 2px 16px; border-left:3px solid var(--lime); color:var(--ink); font-weight:700; font-size:15.5px; line-height:1.5;}
+  .kpi{padding:18px 18px 18px 0;}
+  .kpi + .kpi{border-left:1px solid var(--line); padding-left:18px;}
   .kpi .lab{font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
   .kpi .val{font-size:34px; font-weight:800; letter-spacing:-.6px; line-height:1;}
   .kpi .val.lime{color:var(--lime);} .kpi .val.red{color:#ff7a73;} .kpi .val.amber{color:#ffb648;}
@@ -68,7 +63,7 @@
   .shead span{color:var(--muted); font-size:13px; font-weight:600;}
   .sintro{font-size:14.5px; line-height:1.6; color:var(--ink2); max-width:760px; margin-bottom:14px;}
   .sintro b{color:var(--ink);}
-  .card{background:linear-gradient(165deg,var(--card2),var(--card)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px;}
+  .card{border-top:1px solid var(--line); padding:20px 0 6px;}
   .card h3{font-size:15.5px; font-weight:800; margin-bottom:2px;}
   .card .csub{font-size:12.5px; color:var(--muted); font-weight:600; margin-bottom:10px;}
   .chartbox{position:relative;}
@@ -138,15 +133,15 @@
 
   /* methodology */
   .method{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
-  .mcard{background:linear-gradient(165deg,var(--card2),var(--card)); border:1px solid var(--line); border-radius:15px; padding:18px;}
+  .mcard{border-top:1px solid var(--line2); padding:16px 0 0;}
   .mcard h3{font-size:14.5px; font-weight:800; margin-bottom:6px;}
   .mcard p{font-size:13px; line-height:1.6; color:var(--ink2);}
   .mcard p b{color:var(--ink);}
   .deflist{font-size:13.5px; line-height:1.65; color:var(--ink2);}
   .deflist b{color:var(--ink);}
 
-  footer{margin-top:38px; color:#a9b98c; background:linear-gradient(140deg,#050604,#0b1206 55%,#16240a); border-top:1px solid var(--line);}
-  footer .fin{padding:32px 0 38px;}
+  footer{margin-top:44px; color:#a9b98c; background:var(--bg2); border-top:1px solid var(--line2);}
+  footer .fin{padding-top:32px; padding-bottom:38px;}
   footer h4{color:#fff; font-size:16px; font-weight:800; margin-bottom:8px;}
   footer p{font-size:13px; line-height:1.65; max-width:760px;}
   footer .cols{display:grid; grid-template-columns:1.2fr 1fr; gap:26px;}
@@ -158,38 +153,48 @@
   @keyframes sh{to{background-position:-200% 0;}}
 
   @media (max-width:760px){
-    .brand h1{font-size:31px;} .logo{width:45px; height:45px;}
-    .hero-inner{padding:34px 0 88px;} .hero p.lede{font-size:16.5px;}
+    .bigstat{font-size:64px; letter-spacing:-2px;}
+    .bigstat small{font-size:21px;}
+    .bigline{font-size:18px;}
+    .mmeta{margin-left:0; text-align:left; width:100%;}
     .kpiband{grid-template-columns:repeat(2,1fr);}
+    .kpi{padding:14px 14px 14px 0;}
+    .kpi + .kpi{border-left:none; padding-left:0;}
+    .kpi:nth-child(even){border-left:1px solid var(--line); padding-left:14px;}
+    .kpi:nth-child(n+3){border-top:1px solid var(--line);}
     .kpi .val{font-size:27px;}
     .method{grid-template-columns:1fr;} .grid2{grid-template-columns:1fr;}
     .vgrid{grid-template-columns:repeat(2,1fr);}
     .frow{grid-template-columns:104px 1fr 64px; gap:9px;}
     .frow .fval{font-size:16px;}
     footer .cols{grid-template-columns:1fr;}
-    .card{padding:17px;}
+    .card{padding:16px 0 4px;}
   }
 </style>
 </head>
 <body>
 
-<header class="hero">
-  <div class="wrap hero-inner">
-    <div class="brand">
-      <div class="logo">
-        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12 C 24 14, 33 21, 39 31 S 49 49, 55 52" stroke="#b8e62e" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="8" cy="12" r="4.5" fill="#b8e62e"/><circle cx="55" cy="52" r="3.5" fill="#f0564f"/></svg>
+<header class="mast">
+  <div class="wrap">
+    <div class="mastbar">
+      <div class="mbrand">
+        <span class="logo">
+          <svg width="19" height="19" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12 C 24 14, 33 21, 39 31 S 49 49, 55 52" stroke="#b8e62e" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="8" cy="12" r="4.5" fill="#b8e62e"/><circle cx="55" cy="52" r="3.5" fill="#f0564f"/></svg>
+        </span>
+        Decay<span class="curve">Curve</span>
       </div>
-      <div>
-        <h1>Decay<span class="curve">Curve</span></h1>
-        <div class="sub">Solana Launch Survival Study</div>
-      </div>
+      <div class="mmeta">Field report · Solana launchpads · Snapshot <b id="chipDate">—</b></div>
     </div>
-    <p class="lede">Every day, thousands of tokens are born on Solana launchpads. Almost nobody asks what happens next. We followed <b id="ledeN">hundreds of real launches</b> from Pump.fun, letsBONK, Moonshot and LaunchLab and checked which ones are <span class="live">still alive</span> — and how fast the rest <span class="die">died</span>. This is their decay curve, drawn from live CoinGecko data.</p>
-    <div class="chips">
-      <span class="chip">Data · <b>CoinGecko / GeckoTerminal</b></span>
-      <span class="chip">Sample · <b id="chipN">— launches tracked</b></span>
-      <span class="chip">Cohort snapshot · <b id="chipDate">—</b></span>
-      <span class="chip">Firehose · <b>live</b></span>
+    <div class="headline">
+      <div class="eyebrow">Solana Launch Survival Study — <span id="chipN">— launches tracked</span></div>
+      <div class="bigstat"><span id="bigStat">—</span> <small>in 100 launches</small></div>
+      <p class="bigline">aged a day or more are <b>still alive</b>. The rest are dead or fading — most within their first week.</p>
+      <p class="lede">Every day, thousands of tokens are born on Solana launchpads. Almost nobody asks what happens next. We followed <b id="ledeN">hundreds of real launches</b> from Pump.fun, letsBONK, Moonshot and LaunchLab and checked which ones are <span class="live">still alive</span> — and how fast the rest <span class="die">died</span>. This is their decay curve, drawn from live CoinGecko data.</p>
+      <div class="metalist">
+        <span>Data · <b>CoinGecko / GeckoTerminal</b></span>
+        <span>Method · <b>same definitions, applied to every launch</b></span>
+        <span>Firehose · <b>live</b></span>
+      </div>
     </div>
   </div>
 </header>
@@ -462,11 +467,12 @@ function renderCohort(){
   const fGrad = judged.filter(r => r.g).length;
   const fAlive = judged.filter(r => r.status === "alive").length;
   const alivePct = Math.round((fAlive / j) * 100);
+  $("#bigStat").textContent = alivePct;
   $("#kVerdict").textContent = alivePct < 8
-    ? "In plain words: a slaughter. Only about " + alivePct + " in 100 launches aged a day or more are still alive — the rest are dead or fading."
+    ? "In plain words: a slaughter. Almost everything launched on Solana dies — this study just puts a number on it."
     : alivePct < 20
-    ? "In plain words: brutal out there. Only about " + alivePct + " in 100 launches aged a day or more are still alive."
-    : "In plain words: harsh odds. About " + alivePct + " in 100 launches aged a day or more are still alive.";
+    ? "In plain words: brutal out there. Surviving past your first days on a launchpad is the exception, not the rule."
+    : "In plain words: harsh odds. Most launches still die — only a minority make it past the first days.";
   const fFading = judged.filter(r => r.status === "fading").length;
   const fDead = judged.filter(r => r.status === "dead").length;
   const fAlive10k = judged.filter(r => r.l >= 100000).length;
