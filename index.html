@@ -52,6 +52,7 @@
 
   /* ---------- KPI BAND ---------- */
   .kpiband{position:relative; margin-top:-64px; z-index:3; display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+  .kverdict{margin-top:12px; padding:13px 18px; border-radius:12px; background:#0b0e08; border:1px solid rgba(184,230,46,.35); color:var(--ink); font-weight:700; font-size:15px;}
   .kpi{background:linear-gradient(160deg,var(--card2),var(--card)); border:1px solid var(--line2); border-radius:var(--radius);
     padding:20px; box-shadow:var(--shadow);}
   .kpi .lab{font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
@@ -201,6 +202,7 @@
     <div class="kpi"><div class="lab">Alive after a month</div><div class="val lime" id="kAlive30">—</div><div class="sub" id="kAlive30Sub">of launches aged 30+ days are still alive</div></div>
     <div class="kpi"><div class="lab">Ever graduated</div><div class="val" id="kGrad">—</div><div class="sub" id="kGradSub">of sampled launches escaped the bonding curve to a real AMM</div></div>
   </div>
+  <div class="kverdict" id="kVerdict"></div>
 
   <section class="block">
     <div class="shead"><span class="no">01</span><h2>The decay curve</h2><span>share of each age group still alive</span></div>
@@ -459,6 +461,12 @@ function renderCohort(){
   const j = judged.length || 1;
   const fGrad = judged.filter(r => r.g).length;
   const fAlive = judged.filter(r => r.status === "alive").length;
+  const alivePct = Math.round((fAlive / j) * 100);
+  $("#kVerdict").textContent = alivePct < 8
+    ? "In plain words: a slaughter. Only about " + alivePct + " in 100 launches aged a day or more are still alive — the rest are dead or fading."
+    : alivePct < 20
+    ? "In plain words: brutal out there. Only about " + alivePct + " in 100 launches aged a day or more are still alive."
+    : "In plain words: harsh odds. About " + alivePct + " in 100 launches aged a day or more are still alive.";
   const fFading = judged.filter(r => r.status === "fading").length;
   const fDead = judged.filter(r => r.status === "dead").length;
   const fAlive10k = judged.filter(r => r.l >= 100000).length;
@@ -628,6 +636,15 @@ function bindCharts(used){
 <script>
 "use strict";
 /* ---------------- live firehose ---------------- */
+let feedAt = 0, feedOk = false;
+function paintFeedStatus(){
+  if (!feedOk) return;
+  const st = $("#feedStatus");
+  const s = Math.round((Date.now() - feedAt) / 1000);
+  const ago = s < 45 ? "just now" : Math.max(1, Math.round(s / 60)) + " min ago";
+  st.textContent = "Live from CoinGecko's new-pool feed · updated " + ago + " · refreshes every minute · tap a row to open it on GeckoTerminal";
+  st.className = "status";
+}
 async function loadFeed(){
   const box = $("#feed"), st = $("#feedStatus");
   try{
@@ -649,9 +666,10 @@ async function loadFeed(){
       esc(r.name || "New pool") + (r.sym ? " <span style='color:var(--muted); font-weight:700;'>$" + esc(r.sym) + "</span>" : "") +
       "</div><div class='fm'>Liquidity " + fmtUSD(r.liq) + " · Solana · via CoinGecko</div></div><span class='fa'>" +
       (r.mins < 1 ? "just now" : r.mins < 60 ? r.mins + " min old" : Math.floor(r.mins / 60) + "h " + (r.mins % 60) + "m old") + "</span></a>").join("");
-    st.textContent = "Live from CoinGecko's new-pool feed · refreshes every minute · tap a row to open it on GeckoTerminal";
-    st.className = "status";
+    feedAt = Date.now(); feedOk = true;
+    paintFeedStatus();
   }catch(e){
+    feedOk = false;
     box.innerHTML = "";
     st.textContent = "The live firehose is rate-limited right now (CoinGecko's free tier is shared). It retries automatically — or add your own API key in section 07.";
     st.className = "status err";
@@ -743,6 +761,7 @@ if (apiKey()) $("#apikey").value = apiKey();
 renderCohort();
 loadFeed();
 setInterval(loadFeed, 60000);
+setInterval(paintFeedStatus, 15000);
 </script>
 </body>
 </html>
