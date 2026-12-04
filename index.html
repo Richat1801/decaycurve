@@ -1,0 +1,748 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DecayCurve — How long do Solana launches actually live?</title>
+<meta name="description" content="A data investigation into Solana launchpad survival: how many tokens launched on Pump.fun, letsBONK, Moonshot and LaunchLab are still alive after a day, a week, a month? Live data by CoinGecko.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%230a0d07'/%3E%3Cpath d='M10 14 C 26 16, 34 22, 40 32 S 50 48, 54 50' stroke='%23b8e62e' stroke-width='5' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='10' cy='14' r='4' fill='%23b8e62e'/%3E%3C/svg%3E">
+<style>
+  :root{
+    --bg:#080a06; --bg2:#0d100a; --card:#12160d; --card2:#171c10;
+    --line:#263018; --line2:#33431f;
+    --ink:#edf3dc; --ink2:#b9c4a3; --muted:#7e8c66;
+    --lime:#b8e62e; --lime-d:#8fbf14; --sage:#5ec46a;
+    --amber:#f5a623; --red:#f0564f; --red-d:#c93a35;
+    --shadow:0 22px 44px -20px rgba(0,0,0,.65), 0 4px 16px -6px rgba(0,0,0,.5);
+    --radius:18px;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html{scroll-behavior:smooth;}
+  body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif; background:var(--bg); color:var(--ink); -webkit-font-smoothing:antialiased;}
+  .wrap{max-width:1080px; margin:0 auto; padding:0 20px;}
+  a{color:var(--lime);}
+
+  /* ---------- HERO ---------- */
+  .hero{position:relative; overflow:hidden;
+    background:linear-gradient(140deg,#050604 0%,#0b1206 55%,#16240a 100%);}
+  .hero::before{content:""; position:absolute; inset:0;
+    background:
+      radial-gradient(620px 320px at 88% -60px, rgba(184,230,46,.20), transparent 62%),
+      radial-gradient(520px 300px at 4% 115%, rgba(240,86,79,.12), transparent 60%),
+      linear-gradient(rgba(184,230,46,.05) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(184,230,46,.05) 1px, transparent 1px);
+    background-size:auto,auto,44px 44px,44px 44px;}
+  .hero-inner{position:relative; padding:46px 0 96px;}
+  .brand{display:flex; align-items:center; gap:14px;}
+  .logo{width:54px; height:54px; border-radius:15px; flex:none;
+    background:linear-gradient(145deg, rgba(184,230,46,.20), rgba(184,230,46,.04));
+    border:1px solid rgba(184,230,46,.4); display:flex; align-items:center; justify-content:center;
+    box-shadow:0 12px 26px -10px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.14);}
+  .brand h1{font-size:41px; font-weight:800; letter-spacing:-.6px; line-height:1;}
+  .brand h1 .curve{background:linear-gradient(90deg,#d6f75a,#8fbf14); -webkit-background-clip:text; background-clip:text; color:transparent;}
+  .brand .sub{color:#9db37c; font-size:13px; margin-top:5px; letter-spacing:.15em; text-transform:uppercase; font-weight:600;}
+  .hero p.lede{margin-top:24px; font-size:20px; line-height:1.52; max-width:660px; color:#d9e4c3;}
+  .hero p.lede b{color:#fff;}
+  .hero p.lede .die{color:#ff7a73; font-weight:700;}
+  .hero p.lede .live{color:var(--lime); font-weight:700;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px; margin-top:22px;}
+  .chip{font-size:12.5px; font-weight:600; color:#cfe0ab; background:rgba(184,230,46,.07);
+    border:1px solid rgba(184,230,46,.22); padding:6px 12px; border-radius:999px; backdrop-filter:blur(4px);}
+  .chip b{color:#fff;}
+
+  /* ---------- KPI BAND ---------- */
+  .kpiband{position:relative; margin-top:-64px; z-index:3; display:grid; grid-template-columns:repeat(4,1fr); gap:12px;}
+  .kpi{background:linear-gradient(160deg,var(--card2),var(--card)); border:1px solid var(--line2); border-radius:var(--radius);
+    padding:20px; box-shadow:var(--shadow);}
+  .kpi .lab{font-size:11.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--muted); margin-bottom:8px;}
+  .kpi .val{font-size:34px; font-weight:800; letter-spacing:-.6px; line-height:1;}
+  .kpi .val.lime{color:var(--lime);} .kpi .val.red{color:#ff7a73;} .kpi .val.amber{color:#ffb648;}
+  .kpi .sub{font-size:12.5px; color:var(--ink2); margin-top:7px; font-weight:600; line-height:1.45;}
+
+  /* ---------- SECTIONS ---------- */
+  section.block{margin-top:34px;}
+  .shead{display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:6px;}
+  .shead .no{font-size:12px; font-weight:800; color:#0a0d07; background:var(--lime); border-radius:7px; padding:3px 8px; letter-spacing:.06em;}
+  .shead h2{font-size:23px; font-weight:800; letter-spacing:-.3px;}
+  .shead span{color:var(--muted); font-size:13px; font-weight:600;}
+  .sintro{font-size:14.5px; line-height:1.6; color:var(--ink2); max-width:760px; margin-bottom:14px;}
+  .sintro b{color:var(--ink);}
+  .card{background:linear-gradient(165deg,var(--card2),var(--card)); border:1px solid var(--line); border-radius:var(--radius); box-shadow:var(--shadow); padding:22px;}
+  .card h3{font-size:15.5px; font-weight:800; margin-bottom:2px;}
+  .card .csub{font-size:12.5px; color:var(--muted); font-weight:600; margin-bottom:10px;}
+  .chartbox{position:relative;}
+  canvas.chart{width:100%; display:block; cursor:crosshair;}
+  .tip{position:absolute; pointer-events:none; background:rgba(6,8,4,.96); color:#e6efcf; border:1px solid var(--line2); border-radius:10px;
+    padding:8px 11px; font-size:12px; line-height:1.55; font-weight:600; opacity:0; transition:opacity .12s; white-space:nowrap; z-index:5;
+    box-shadow:0 10px 22px -8px rgba(0,0,0,.7);}
+  .tip b{color:#fff;} .tip .g{color:var(--lime);} .tip .r{color:#ff7a73;}
+  .legend{display:flex; gap:16px; flex-wrap:wrap; font-size:12.5px; font-weight:700; color:var(--ink2); margin-bottom:8px;}
+  .legend i{display:inline-block; width:18px; height:4px; border-radius:2px; vertical-align:middle; margin-right:6px;}
+
+  /* funnel */
+  .funnel{display:grid; gap:10px;}
+  .frow{display:grid; grid-template-columns:170px 1fr 92px; align-items:center; gap:14px;}
+  .frow .flab{font-size:13.5px; font-weight:700; color:var(--ink2); line-height:1.35;}
+  .frow .flab small{display:block; color:var(--muted); font-weight:600; font-size:11.5px;}
+  .ftrack{height:30px; background:#0a0d07; border:1px solid var(--line); border-radius:9px; overflow:hidden;}
+  .fbar{height:100%; border-radius:8px; transition:width 1s cubic-bezier(.2,.8,.2,1);}
+  .frow .fval{font-size:19px; font-weight:800; text-align:right;}
+  .frow .fval small{display:block; font-size:11px; color:var(--muted); font-weight:700;}
+
+  /* launchpad table + lists */
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{text-align:left; padding:9px 12px; font-size:11.5px; letter-spacing:.06em; text-transform:uppercase; color:var(--muted); font-weight:700; border-bottom:1px solid var(--line2);}
+  td{padding:10px 12px; border-top:1px solid var(--line); font-weight:600; color:var(--ink2); white-space:nowrap;}
+  td:first-child{color:var(--ink); font-weight:700;}
+  .tscroll{overflow-x:auto; border:1px solid var(--line); border-radius:12px; background:#0b0e08;}
+  .pill{display:inline-block; padding:2px 9px; border-radius:999px; font-size:11px; font-weight:800;}
+  .pill.alive{background:rgba(184,230,46,.16); color:var(--lime);}
+  .pill.fading{background:rgba(245,166,35,.16); color:#ffb648;}
+  .pill.dead{background:rgba(240,86,79,.16); color:#ff7a73;}
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:12px;}
+
+  /* live modules */
+  .live-dot{display:inline-block; width:8px; height:8px; border-radius:50%; background:var(--lime); margin-right:7px; box-shadow:0 0 0 0 rgba(184,230,46,.5); animation:pulse 2s infinite; vertical-align:middle;}
+  @keyframes pulse{0%{box-shadow:0 0 0 0 rgba(184,230,46,.45);} 70%{box-shadow:0 0 0 8px rgba(184,230,46,0);} 100%{box-shadow:0 0 0 0 rgba(184,230,46,0);}}
+  .feed{display:grid; gap:8px;}
+  .feedrow{display:flex; align-items:center; gap:12px; background:#0b0e08; border:1px solid var(--line); border-radius:12px; padding:11px 14px; text-decoration:none; transition:.15s;}
+  a.feedrow:hover{border-color:var(--line2); transform:translateY(-1px);}
+  .feedrow .fi{min-width:0; flex:1;}
+  .feedrow .fn{font-weight:800; font-size:14.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis;}
+  .feedrow .fm{font-size:12px; color:var(--muted); font-weight:600; margin-top:1px;}
+  .feedrow .fa{font-size:12px; font-weight:800; color:var(--lime); background:rgba(184,230,46,.1); border:1px solid rgba(184,230,46,.25); padding:4px 9px; border-radius:999px; white-space:nowrap;}
+  .mintrow{display:flex; gap:9px; flex-wrap:wrap;}
+  .mintrow input{flex:1; min-width:200px; font:inherit; font-size:14px; padding:12px 14px; border:1.5px solid var(--line2); border-radius:12px; background:#0b0e08; color:var(--ink);}
+  .mintrow input:focus{outline:none; border-color:var(--lime); box-shadow:0 0 0 3px rgba(184,230,46,.18);}
+  .run{appearance:none; border:0; cursor:pointer; font:inherit; font-weight:800; font-size:15px; color:#131a05;
+    background:linear-gradient(135deg,#d6f75a,var(--lime-d)); padding:12px 26px; border-radius:12px;
+    box-shadow:0 12px 24px -10px rgba(143,191,20,.55); transition:.15s;}
+  .run:hover{transform:translateY(-1px);}
+  .run:disabled{opacity:.55; transform:none; cursor:wait;}
+  .status{font-size:13.5px; color:var(--muted); font-weight:600; margin-top:11px; min-height:18px;}
+  .status.err{color:#ff7a73;}
+  .vitals{display:none; margin-top:16px;}
+  .vitals.show{display:block;}
+  .vgrid{display:grid; grid-template-columns:repeat(3,1fr); gap:10px;}
+  .vcell{background:#0b0e08; border:1px solid var(--line); border-radius:13px; padding:14px 16px;}
+  .vcell .lab{font-size:11px; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted); margin-bottom:5px;}
+  .vcell .val{font-size:21px; font-weight:800; letter-spacing:-.3px;}
+  .vcell .sub{font-size:12px; color:var(--ink2); margin-top:2px; font-weight:600;}
+  details.keybox{margin-top:16px;}
+  details.keybox summary{cursor:pointer; font-size:13px; font-weight:700; color:var(--ink2);}
+  details.keybox .krow{display:flex; gap:9px; margin-top:9px; flex-wrap:wrap;}
+  details.keybox input{flex:1; min-width:200px; font:inherit; font-size:13.5px; padding:10px 13px; border:1.5px solid var(--line2); border-radius:11px; background:#0b0e08; color:var(--ink);}
+  details.keybox button{font:inherit; font-weight:700; font-size:13.5px; padding:10px 16px; border-radius:11px; border:1.5px solid var(--line2); background:var(--card2); color:var(--ink); cursor:pointer;}
+  details.keybox p{font-size:12px; color:var(--muted); margin-top:7px; line-height:1.5;}
+
+  /* methodology */
+  .method{display:grid; grid-template-columns:repeat(3,1fr); gap:12px;}
+  .mcard{background:linear-gradient(165deg,var(--card2),var(--card)); border:1px solid var(--line); border-radius:15px; padding:18px;}
+  .mcard h3{font-size:14.5px; font-weight:800; margin-bottom:6px;}
+  .mcard p{font-size:13px; line-height:1.6; color:var(--ink2);}
+  .mcard p b{color:var(--ink);}
+  .deflist{font-size:13.5px; line-height:1.65; color:var(--ink2);}
+  .deflist b{color:var(--ink);}
+
+  footer{margin-top:38px; color:#a9b98c; background:linear-gradient(140deg,#050604,#0b1206 55%,#16240a); border-top:1px solid var(--line);}
+  footer .fin{padding:32px 0 38px;}
+  footer h4{color:#fff; font-size:16px; font-weight:800; margin-bottom:8px;}
+  footer p{font-size:13px; line-height:1.65; max-width:760px;}
+  footer .cols{display:grid; grid-template-columns:1.2fr 1fr; gap:26px;}
+  footer a{color:var(--lime); text-decoration:none; font-weight:700;}
+  footer .fine{margin-top:20px; padding-top:16px; border-top:1px solid rgba(184,230,46,.16); font-size:12px; color:#71835a;}
+
+  .skel{display:grid; gap:8px;}
+  .skel .bar{height:52px; border-radius:12px; background:linear-gradient(100deg,#131809 40%,#1b2210 50%,#131809 60%); background-size:200% 100%; animation:sh 1.2s infinite;}
+  @keyframes sh{to{background-position:-200% 0;}}
+
+  @media (max-width:760px){
+    .brand h1{font-size:31px;} .logo{width:45px; height:45px;}
+    .hero-inner{padding:34px 0 88px;} .hero p.lede{font-size:16.5px;}
+    .kpiband{grid-template-columns:repeat(2,1fr);}
+    .kpi .val{font-size:27px;}
+    .method{grid-template-columns:1fr;} .grid2{grid-template-columns:1fr;}
+    .vgrid{grid-template-columns:repeat(2,1fr);}
+    .frow{grid-template-columns:104px 1fr 64px; gap:9px;}
+    .frow .fval{font-size:16px;}
+    footer .cols{grid-template-columns:1fr;}
+    .card{padding:17px;}
+  }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap hero-inner">
+    <div class="brand">
+      <div class="logo">
+        <svg width="30" height="30" viewBox="0 0 64 64" aria-hidden="true"><path d="M8 12 C 24 14, 33 21, 39 31 S 49 49, 55 52" stroke="#b8e62e" stroke-width="5.5" fill="none" stroke-linecap="round"/><circle cx="8" cy="12" r="4.5" fill="#b8e62e"/><circle cx="55" cy="52" r="3.5" fill="#f0564f"/></svg>
+      </div>
+      <div>
+        <h1>Decay<span class="curve">Curve</span></h1>
+        <div class="sub">Solana Launch Survival Study</div>
+      </div>
+    </div>
+    <p class="lede">Every day, thousands of tokens are born on Solana launchpads. Almost nobody asks what happens next. We followed <b id="ledeN">hundreds of real launches</b> from Pump.fun, letsBONK, Moonshot and LaunchLab and checked which ones are <span class="live">still alive</span> — and how fast the rest <span class="die">died</span>. This is their decay curve, drawn from live CoinGecko data.</p>
+    <div class="chips">
+      <span class="chip">Data · <b>CoinGecko / GeckoTerminal</b></span>
+      <span class="chip">Sample · <b id="chipN">— launches tracked</b></span>
+      <span class="chip">Cohort snapshot · <b id="chipDate">—</b></span>
+      <span class="chip">Firehose · <b>live</b></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <div class="kpiband" id="kpiband">
+    <div class="kpi"><div class="lab">Dead within 24 hours</div><div class="val red" id="kDead24">—</div><div class="sub" id="kDead24Sub">of launches less than a day old are already dead</div></div>
+    <div class="kpi"><div class="lab">Alive after a week</div><div class="val amber" id="kAlive7">—</div><div class="sub" id="kAlive7Sub">of launches aged 7–30 days still meet the survival bar</div></div>
+    <div class="kpi"><div class="lab">Alive after a month</div><div class="val lime" id="kAlive30">—</div><div class="sub" id="kAlive30Sub">of launches aged 30+ days are still alive</div></div>
+    <div class="kpi"><div class="lab">Ever graduated</div><div class="val" id="kGrad">—</div><div class="sub" id="kGradSub">of sampled launches escaped the bonding curve to a real AMM</div></div>
+  </div>
+
+  <section class="block">
+    <div class="shead"><span class="no">01</span><h2>The decay curve</h2><span>share of each age group still alive</span></div>
+    <p class="sintro">A launch is <b>alive</b> if its deepest pool still holds at least <b>$10,000 of liquidity</b> and traded at least <b>10 times in the last 24 hours</b>. Group launches by how long ago they were born, and survival falls off a cliff — this shape is why traders call it a decay curve.</p>
+    <div class="card">
+      <h3>Survival by age</h3>
+      <div class="csub" id="curveSub">—</div>
+      <div class="legend"><span><i style="background:linear-gradient(90deg,#d6f75a,#8fbf14)"></i>Still alive</span><span><i style="background:#f5a623"></i>Fading</span><span><i style="background:#f0564f"></i>Dead</span></div>
+      <div class="chartbox"><canvas class="chart" id="curveChart"></canvas><div class="tip" id="curveTip"></div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">02</span><h2>Where the money goes</h2><span>median liquidity, by age</span></div>
+    <p class="sintro">Liquidity is a launch's oxygen. The median launch is born with a few thousand dollars in its pool — and the typical pool only gets thinner from there. (Log scale: each gridline is 10× the previous.)</p>
+    <div class="card">
+      <h3>Median deepest-pool liquidity</h3>
+      <div class="csub" id="liqSub">—</div>
+      <div class="chartbox"><canvas class="chart" id="liqChart"></canvas><div class="tip" id="liqTip"></div></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">03</span><h2>Out of every 100 launches</h2><span>the funnel nobody shows you</span></div>
+    <div class="card">
+      <div class="funnel" id="funnel"></div>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:14px; line-height:1.55;">Percentages are of all sampled launches old enough to judge (aged 24 hours or more), measured at the snapshot. “Graduated” means the token escaped its launchpad bonding curve onto a full AMM (PumpSwap, Raydium, Orca, Meteora…). Graduation is not survival — most graduates still fade.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">04</span><h2>By launchpad</h2><span>same curve, different cliffs</span></div>
+    <div class="card">
+      <div class="tscroll"><table>
+        <thead><tr><th>Launchpad</th><th>Launches</th><th>Alive</th><th>Fading</th><th>Dead</th><th>Graduated</th><th>Median liquidity</th></tr></thead>
+        <tbody id="padBody"></tbody>
+      </table></div>
+      <p style="font-size:12.5px; color:var(--muted); margin-top:12px; line-height:1.55;">Small samples swing wildly — treat any launchpad with fewer than ~30 tracked launches as anecdote, not ranking. Age mix differs per launchpad, which alone moves these numbers.</p>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">05</span><h2>Named and shamed — and saved</h2><span>individual stories from the sample</span></div>
+    <div class="grid2">
+      <div class="card">
+        <h3>Oldest survivors</h3>
+        <div class="csub">The rare launches still alive long after birth</div>
+        <div class="tscroll"><table><thead><tr><th>Token</th><th>Age</th><th>Liquidity</th><th>Status</th></tr></thead><tbody id="survBody"></tbody></table></div>
+      </div>
+      <div class="card">
+        <h3>Biggest corpses</h3>
+        <div class="csub">Largest market caps in the sample that are now dead</div>
+        <div class="tscroll"><table><thead><tr><th>Token</th><th>Age</th><th>Peak-ish FDV*</th><th>Liquidity now</th></tr></thead><tbody id="corpseBody"></tbody></table></div>
+      </div>
+    </div>
+    <p style="font-size:12px; color:var(--muted); margin-top:10px;">*FDV shown is the token's fully-diluted value at its deepest pool in the snapshot — for corpses this is the ghost of a valuation, not money anyone can still get out. Liquidity is the honest number.</p>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">06</span><h2><span class="live-dot"></span>Born just now</h2><span>the live firehose — where every decay curve starts</span></div>
+    <p class="sintro">These Solana pools were created <b>minutes ago</b>, pulled live from CoinGecko. Statistically, most of them are already dying. The study above is what their future looks like.</p>
+    <div class="card">
+      <div class="feed" id="feed"><div class="skel"><div class="bar"></div><div class="bar"></div><div class="bar"></div></div></div>
+      <div class="status" id="feedStatus"></div>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">07</span><h2>Check a token's vital signs</h2><span>live, against the same definitions</span></div>
+    <p class="sintro">Paste any Solana mint. We find its first pool (its birthday), its deepest pool today, and judge it by the study's rules — plus how far its price has fallen from its all-time high on that pool.</p>
+    <div class="card">
+      <div class="mintrow">
+        <input id="mint" type="text" placeholder="Paste a Solana mint address — e.g. BONK: DezXAZ8z7PnrnRJjz3wXBoRgixCa6xjnB7YaB1pPB263" spellcheck="false" autocomplete="off">
+        <button class="run" id="check">Check vitals →</button>
+      </div>
+      <div class="status" id="vitalStatus"></div>
+      <div class="vitals" id="vitals">
+        <div style="display:flex; align-items:baseline; gap:12px; flex-wrap:wrap; margin-bottom:12px;">
+          <h3 id="vName" style="font-size:21px;">—</h3><span id="vVerdict"></span><span id="vMeta" style="color:var(--muted); font-size:13px; font-weight:600;"></span>
+        </div>
+        <div class="vgrid">
+          <div class="vcell"><div class="lab">Age</div><div class="val" id="vAge">—</div><div class="sub" id="vAgeSub">since first pool</div></div>
+          <div class="vcell"><div class="lab">Liquidity now</div><div class="val" id="vLiq">—</div><div class="sub" id="vLiqSub">deepest pool</div></div>
+          <div class="vcell"><div class="lab">Trades · 24h</div><div class="val" id="vTx">—</div><div class="sub" id="vTxSub">on deepest pool</div></div>
+          <div class="vcell"><div class="lab">From all-time high</div><div class="val" id="vAth">—</div><div class="sub" id="vAthSub">price on deepest pool</div></div>
+          <div class="vcell"><div class="lab">Volume · 24h</div><div class="val" id="vVol">—</div><div class="sub">across deepest pool</div></div>
+          <div class="vcell"><div class="lab">Graduated</div><div class="val" id="vGrad">—</div><div class="sub" id="vGradSub">escaped the curve</div></div>
+        </div>
+      </div>
+      <details class="keybox">
+        <summary>Optional: use your own CoinGecko API key (higher limits)</summary>
+        <div class="krow"><input id="apikey" type="text" placeholder="Paste your CoinGecko Demo/Analyst key" spellcheck="false" autocomplete="off"><button id="savekey">Save key</button></div>
+        <p>Stored only in this browser (localStorage). With a key, requests route through CoinGecko's keyed onchain API. Without one, DecayCurve uses the free public GeckoTerminal API.</p>
+      </details>
+    </div>
+  </section>
+
+  <section class="block">
+    <div class="shead"><span class="no">08</span><h2>How to read this (and what it can't say)</h2></div>
+    <div class="method">
+      <div class="mcard"><h3>The definitions</h3><p class="deflist"><b>Alive</b> — deepest pool holds ≥ $10,000 liquidity <b>and</b> ≥ 10 trades in 24h.<br><b>Fading</b> — $1,000–$10,000 liquidity, or deep but barely trading.<br><b>Dead</b> — under $1,000 of liquidity left. A few dust trades don't resurrect it.<br><b>Born</b> — creation of the token's first CoinGecko-indexed pool. <b>Graduated</b> — the token also has a pool on a full AMM.</p></div>
+      <div class="mcard"><h3>The sample — and its bias</h3><p>The cohort was assembled from the launchpad pool listings CoinGecko indexes (Pump.fun, PumpSwap, letsBONK, Moonshot, Raydium LaunchLab, Boop.fun), deduplicated by token, with vital signs taken from each token's deepest pool. <b>That sample is itself survivorship-filtered:</b> tokens that vanished so completely that no listing shows them aren't counted at all. Read every survival number here as an <b>upper bound</b> — the true curve is worse.</p></div>
+      <div class="mcard"><h3>The snapshot</h3><p>Cohort statistics come from a captured snapshot (date in the header), because rebuilding the full cohort live would take hundreds of API calls — far beyond the free tier. The firehose and the vital-signs checker on this page <b>are</b> live. The harvest script ships in the GitHub repo, so anyone can re-run it and check our numbers — that's the point of doing data journalism in the open.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap fin">
+    <div class="cols">
+      <div>
+        <h4>DecayCurve</h4>
+        <p>A Solana launchpad survival study built for the CoinGecko Long Tail hackathon (Analytics, Data &amp; Media track). Market and pool data by <a href="https://www.coingecko.com" target="_blank" rel="noopener">CoinGecko</a> via the GeckoTerminal onchain API; every token and pool is Solana onchain data. Vanilla HTML/CSS/JS — no frameworks, no tracking, no wallet.</p>
+      </div>
+      <div>
+        <h4>Method in one breath</h4>
+        <p>Sample real launches from the launchpad listings CoinGecko indexes, find each token's birthday and its deepest pool today, apply one published survival rule to all of them, and draw the curve — with the sample's own survivorship bias stated on the label. Full source, snapshot data and harvest script on GitHub.</p>
+      </div>
+    </div>
+    <div class="fine">DecayCurve is a data study, not financial advice and not a token endorsement — least of all of anything in the corpses table. Figures are a dated snapshot of a biased sample; re-run the harvest before quoting them.</div>
+  </div>
+</footer>
+
+<script>
+"use strict";
+const $ = s => document.querySelector(s);
+const GT_FREE = "https://api.geckoterminal.com/api/v2";
+const GT_KEYED = "https://api.coingecko.com/api/v3/onchain";
+const cache = new Map();
+
+/* Cohort snapshot, captured from live CoinGecko data by the harvest script in this repo.
+   Token fields: t=launched (unix s), l=deepest-pool liquidity USD, x=trades 24h (deepest pool),
+   v=volume 24h USD, f=FDV USD, g=graduated 0/1, p=launchpad, n=name, s=symbol, a=mint. */
+const SNAPSHOT = /*__SNAPSHOT__*/null;
+
+function apiKey(){ try{ return localStorage.getItem("decaycurve_cg_key") || ""; }catch(e){ return ""; } }
+function gtBase(){ return apiKey() ? GT_KEYED : GT_FREE; }
+
+async function gtGet(path){
+  const url = gtBase() + path;
+  const hit = cache.get(url);
+  if (hit && Date.now() - hit.at < 60000) return hit.data;
+  const waits = [1200, 3000, 6000];
+  let lastErr = null;
+  for (let attempt = 0; attempt <= waits.length; attempt++){
+    try{
+      const opts = { headers: { "accept": "application/json" } };
+      const k = apiKey();
+      if (k) opts.headers["x-cg-demo-api-key"] = k;
+      const res = await fetch(url, opts);
+      if (res.status === 404) { const e = new Error("notfound"); e.code = 404; throw e; }
+      if (res.status === 429 || res.status >= 500) { const e = new Error("ratelimit"); e.code = res.status; throw e; }
+      if (!res.ok) { const e = new Error("http " + res.status); e.code = res.status; throw e; }
+      const data = await res.json();
+      cache.set(url, { at: Date.now(), data });
+      return data;
+    }catch(err){
+      if (err.code === 404) throw err;
+      lastErr = err;
+      if (attempt < waits.length) await new Promise(r => setTimeout(r, waits[attempt]));
+    }
+  }
+  throw lastErr || new Error("network");
+}
+
+/* ---------------- definitions ---------------- */
+function statusOf(liq, txns){
+  if (liq >= 10000 && txns >= 10) return "alive";
+  if (liq < 1000) return "dead";
+  return "fading";
+}
+const fmtUSD = v => {
+  if (v == null || isNaN(v)) return "—";
+  if (v >= 1e6) return "$" + (v / 1e6).toFixed(2) + "M";
+  if (v >= 1e3) return "$" + (v / 1e3).toFixed(1) + "K";
+  return "$" + v.toFixed(0);
+};
+const fmtPct = (part, whole) => whole ? Math.round(part / whole * 100) + "%" : "—";
+const median = arr => { if (!arr.length) return 0; const s = [...arr].sort((a,b) => a - b); return s[Math.floor(s.length / 2)]; };
+function fmtAge(days){
+  if (days < 1) return Math.max(1, Math.round(days * 24)) + "h";
+  if (days < 30) return Math.round(days) + "d";
+  if (days < 365) return (days / 30).toFixed(1).replace(/\.0$/, "") + "mo";
+  return (days / 365).toFixed(1) + "y";
+}
+function fmtDate(ts){
+  return new Date(ts * 1000).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+}
+
+const BUCKETS = [
+  { id: "h24", label: "< 1 day", min: 0, max: 1 },
+  { id: "d3", label: "1–3 days", min: 1, max: 3 },
+  { id: "d7", label: "3–7 days", min: 3, max: 7 },
+  { id: "d14", label: "7–14 days", min: 7, max: 14 },
+  { id: "d30", label: "14–30 days", min: 14, max: 30 },
+  { id: "d90", label: "30–90 days", min: 30, max: 90 },
+  { id: "old", label: "90+ days", min: 90, max: Infinity }
+];
+
+/* ---------------- snapshot stats ---------------- */
+let cohort = null; // { capturedAt, rows: [{...tok, ageDays, status}] , bucketStats }
+function computeCohort(){
+  if (!SNAPSHOT || !SNAPSHOT.tokens || !SNAPSHOT.tokens.length) return null;
+  const capTs = SNAPSHOT.captured_at;
+  const rows = SNAPSHOT.tokens.map(tk => {
+    const ageDays = Math.max(0, (capTs - tk.t) / 86400);
+    return { ...tk, ageDays, status: statusOf(tk.l, tk.x) };
+  });
+  const bucketStats = BUCKETS.map(b => {
+    const inB = rows.filter(r => r.ageDays >= b.min && r.ageDays < b.max);
+    const alive = inB.filter(r => r.status === "alive").length;
+    const fading = inB.filter(r => r.status === "fading").length;
+    const dead = inB.filter(r => r.status === "dead").length;
+    return { ...b, n: inB.length, alive, fading, dead,
+      alivePct: inB.length ? alive / inB.length : null,
+      notDeadPct: inB.length ? (alive + fading) / inB.length : null,
+      medLiq: median(inB.map(r => r.l)) };
+  });
+  return { capturedAt: capTs, rows, bucketStats };
+}
+
+function renderCohort(){
+  cohort = computeCohort();
+  if (!cohort){
+    $("#curveSub").textContent = "Cohort snapshot unavailable in this build — the live modules below still work.";
+    return;
+  }
+  const { rows, bucketStats } = cohort;
+  const capDate = fmtDate(cohort.capturedAt);
+  $("#chipN").textContent = rows.length.toLocaleString("en-US") + " launches tracked";
+  $("#chipDate").textContent = capDate;
+  $("#ledeN").textContent = rows.length.toLocaleString("en-US") + " real launches";
+
+  const young = rows.filter(r => r.ageDays < 1);
+  const wk = rows.filter(r => r.ageDays >= 7 && r.ageDays < 30);
+  const mo = rows.filter(r => r.ageDays >= 30);
+  const judged = rows.filter(r => r.ageDays >= 1);
+  const pct = (set, st) => set.length ? Math.round(set.filter(r => r.status === st).length / set.length * 100) + "%" : "—";
+  $("#kDead24").textContent = pct(young, "dead");
+  $("#kDead24Sub").textContent = "of " + young.length + " launches under a day old are already dead";
+  $("#kAlive7").textContent = pct(wk, "alive");
+  $("#kAlive7Sub").textContent = "of " + wk.length + " launches aged 7–30 days still meet the survival bar";
+  $("#kAlive30").textContent = pct(mo, "alive");
+  $("#kAlive30Sub").textContent = "of " + mo.length + " launches aged 30+ days are still alive";
+  const grad = judged.filter(r => r.g).length;
+  $("#kGrad").textContent = judged.length ? Math.round(grad / judged.length * 100) + "%" : "—";
+  $("#kGradSub").textContent = "of " + judged.length + " launches aged 1+ days escaped the bonding curve to a real AMM";
+
+  const used = bucketStats.filter(b => b.n >= 8);
+  $("#curveSub").textContent = "Snapshot " + capDate + " · " + rows.length + " launches · age groups with fewer than 8 launches are left off the curve (" + bucketStats.filter(b => b.n < 8 && b.n > 0).map(b => b.label + ": " + b.n).join(", ") + (bucketStats.some(b => b.n === 0) ? "" : "") + ").";
+  drawCurve(null, used);
+  drawLiq(null, used);
+  bindCharts(used);
+
+  /* funnel — judged = aged >= 1 day */
+  const j = judged.length || 1;
+  const fGrad = judged.filter(r => r.g).length;
+  const fAlive = judged.filter(r => r.status === "alive").length;
+  const fFading = judged.filter(r => r.status === "fading").length;
+  const fDead = judged.filter(r => r.status === "dead").length;
+  const fAlive10k = judged.filter(r => r.l >= 100000).length;
+  const frows = [
+    { lab: "Launched", sub: "aged 24h+ in the sample", n: judged.length, pct: 100, col: "linear-gradient(90deg,#d6f75a,#8fbf14)", val: "100%" },
+    { lab: "Graduated to an AMM", sub: "escaped the bonding curve", n: fGrad, pct: fGrad / j * 100, col: "linear-gradient(90deg,#5ec46a,#2e7d46)", val: fmtPct(fGrad, j) },
+    { lab: "Still alive", sub: "≥ $10K liquidity, still trading", n: fAlive, pct: fAlive / j * 100, col: "linear-gradient(90deg,#b8e62e,#7fb069)", val: fmtPct(fAlive, j) },
+    { lab: "Actually deep", sub: "≥ $100K liquidity today", n: fAlive10k, pct: fAlive10k / j * 100, col: "linear-gradient(90deg,#3fa7d6,#2b6cb0)", val: fmtPct(fAlive10k, j) },
+    { lab: "Fading", sub: "$1K–$10K left, or barely trading", n: fFading, pct: fFading / j * 100, col: "linear-gradient(90deg,#f5a623,#d97c06)", val: fmtPct(fFading, j) },
+    { lab: "Dead", sub: "under $1K of liquidity remains", n: fDead, pct: fDead / j * 100, col: "linear-gradient(90deg,#f0564f,#c93a35)", val: fmtPct(fDead, j) }
+  ];
+  $("#funnel").innerHTML = frows.map(f =>
+    "<div class='frow'><div class='flab'>" + f.lab + "<small>" + f.sub + "</small></div>" +
+    "<div class='ftrack'><div class='fbar' style='width:" + Math.max(f.pct, 1.2) + "%; background:" + f.col + ";'></div></div>" +
+    "<div class='fval'>" + f.val + "<small>" + f.n.toLocaleString("en-US") + " tokens</small></div></div>").join("");
+
+  /* by launchpad */
+  const pads = {};
+  rows.forEach(r => { (pads[r.p] = pads[r.p] || []).push(r); });
+  $("#padBody").innerHTML = Object.keys(pads).sort((a,b) => pads[b].length - pads[a].length).map(p => {
+    const set = pads[p], n = set.length;
+    const al = set.filter(r => r.status === "alive").length, fa = set.filter(r => r.status === "fading").length, de = set.filter(r => r.status === "dead").length;
+    const gr = set.filter(r => r.g).length;
+    return "<tr><td>" + p + "</td><td>" + n + "</td><td>" + fmtPct(al, n) + "</td><td>" + fmtPct(fa, n) + "</td><td>" + fmtPct(de, n) + "</td><td>" + fmtPct(gr, n) + "</td><td>" + fmtUSD(median(set.map(r => r.l))) + "</td></tr>";
+  }).join("");
+
+  /* survivors + corpses */
+  const survivors = rows.filter(r => r.status === "alive").sort((a,b) => b.ageDays - a.ageDays).slice(0, 6);
+  $("#survBody").innerHTML = survivors.map(r =>
+    "<tr><td>" + esc(r.n || r.s || "—") + (r.s ? " <span style='color:var(--muted)'>$" + esc(r.s) + "</span>" : "") + "</td><td>" + fmtAge(r.ageDays) + "</td><td>" + fmtUSD(r.l) + "</td><td><span class='pill alive'>ALIVE</span></td></tr>").join("") || "<tr><td colspan='4'>No old survivors in this sample.</td></tr>";
+  const corpses = rows.filter(r => r.status === "dead" && r.f > 0).sort((a,b) => b.f - a.f).slice(0, 6);
+  $("#corpseBody").innerHTML = corpses.map(r =>
+    "<tr><td>" + esc(r.n || r.s || "—") + (r.s ? " <span style='color:var(--muted)'>$" + esc(r.s) + "</span>" : "") + "</td><td>" + fmtAge(r.ageDays) + "</td><td>" + fmtUSD(r.f) + "</td><td>" + fmtUSD(r.l) + "</td></tr>").join("") || "<tr><td colspan='4'>No corpses with a recorded FDV in this sample.</td></tr>";
+
+  $("#liqSub").textContent = "Median across each age group · snapshot " + capDate + " · the $10K line is the survival bar";
+}
+function esc(s){ return String(s == null ? "" : s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c])); }
+
+/* ---------------- charts ---------------- */
+function setupCanvas(cv, hFrac){
+  const W = cv.clientWidth, H = Math.max(230, Math.min(340, W * hFrac));
+  const dpr = window.devicePixelRatio || 1;
+  if (cv.width !== Math.round(W * dpr)){ cv.width = W * dpr; cv.height = H * dpr; cv.style.height = H + "px"; }
+  const ctx = cv.getContext("2d"); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, W, H);
+  return { ctx, W, H };
+}
+
+let curveData = null;
+function drawCurve(hover, used){
+  const cv = $("#curveChart"); if (!cv.clientWidth) return;
+  curveData = used || curveData; if (!curveData || !curveData.length) return;
+  const data = curveData;
+  const { ctx, W, H } = setupCanvas(cv, 0.4);
+  const padL = 8, padR = 10, padT = 16, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const X = i => data.length === 1 ? padL + iw / 2 : padL + (i / (data.length - 1)) * iw;
+  const Y = v => padT + (1 - v) * ih;
+  ctx.font = "11px -apple-system, sans-serif";
+  for (let g = 0; g <= 4; g++){
+    const v = g / 4, y = Y(v);
+    ctx.strokeStyle = "rgba(184,230,46,.09)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = "#7e8c66"; ctx.fillText(Math.round(v * 100) + "%", padL + 2, y - 4);
+  }
+  // not-dead dashed line
+  ctx.beginPath();
+  data.forEach((b, i) => { const x = X(i), y = Y(b.notDeadPct || 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = "rgba(245,166,35,.65)"; ctx.lineWidth = 1.6; ctx.setLineDash([5, 5]); ctx.stroke(); ctx.setLineDash([]);
+  // alive area + line
+  const grad = ctx.createLinearGradient(0, padT, 0, H - padB);
+  grad.addColorStop(0, "rgba(184,230,46,.34)"); grad.addColorStop(1, "rgba(184,230,46,.02)");
+  ctx.beginPath();
+  data.forEach((b, i) => { const x = X(i), y = Y(b.alivePct || 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.lineTo(X(data.length - 1), H - padB); ctx.lineTo(X(0), H - padB); ctx.closePath();
+  ctx.fillStyle = grad; ctx.fill();
+  ctx.beginPath();
+  data.forEach((b, i) => { const x = X(i), y = Y(b.alivePct || 0); i ? ctx.lineTo(x, y) : ctx.moveTo(x, y); });
+  ctx.strokeStyle = "#b8e62e"; ctx.lineWidth = 2.6; ctx.lineJoin = "round"; ctx.stroke();
+  data.forEach((b, i) => {
+    const x = X(i), y = Y(b.alivePct || 0);
+    ctx.beginPath(); ctx.arc(x, y, i === hover ? 6 : 4.4, 0, Math.PI * 2);
+    ctx.fillStyle = "#b8e62e"; ctx.fill(); ctx.strokeStyle = "#0a0d07"; ctx.lineWidth = 2; ctx.stroke();
+    ctx.fillStyle = "#d9e4c3"; ctx.font = "700 11.5px -apple-system, sans-serif";
+    const lab = Math.round((b.alivePct || 0) * 100) + "%";
+    ctx.fillText(lab, Math.min(Math.max(x - ctx.measureText(lab).width / 2, 0), W - 30), Math.max(y - 10, 11));
+    ctx.fillStyle = "#7e8c66"; ctx.font = "11px -apple-system, sans-serif";
+    const xl = b.label;
+    ctx.fillText(xl, Math.min(Math.max(x - ctx.measureText(xl).width / 2, 0), W - ctx.measureText(xl).width), H - 8);
+  });
+  if (hover != null && data[hover]){
+    const x = X(hover);
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, H - padB);
+    ctx.strokeStyle = "rgba(237,243,220,.3)"; ctx.setLineDash([4, 4]); ctx.lineWidth = 1; ctx.stroke(); ctx.setLineDash([]);
+  }
+}
+
+let liqData = null;
+function drawLiq(hover, used){
+  const cv = $("#liqChart"); if (!cv.clientWidth) return;
+  liqData = used || liqData; if (!liqData || !liqData.length) return;
+  const data = liqData;
+  const { ctx, W, H } = setupCanvas(cv, 0.4);
+  const padL = 8, padR = 10, padT = 18, padB = 30;
+  const iw = W - padL - padR, ih = H - padT - padB;
+  const lo = 1, hi = 6; // log10 $10 .. $1M
+  const Y = v => { const lv = Math.log10(Math.max(v, 10)); return padT + (1 - (lv - lo) / (hi - lo)) * ih; };
+  ctx.font = "11px -apple-system, sans-serif";
+  for (let g = lo; g <= hi; g++){
+    const y = Y(Math.pow(10, g));
+    ctx.strokeStyle = g === 4 ? "rgba(184,230,46,.4)" : "rgba(184,230,46,.09)"; ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(W - padR, y); ctx.stroke();
+    ctx.fillStyle = g === 4 ? "#b8e62e" : "#7e8c66";
+    ctx.fillText(fmtUSD(Math.pow(10, g)) + (g === 4 ? " — survival bar" : ""), padL + 2, y - 4);
+  }
+  const bw = Math.min(64, iw / data.length * 0.52);
+  data.forEach((b, i) => {
+    const x = padL + (i + 0.5) / data.length * iw;
+    const y = Y(Math.max(b.medLiq, 10));
+    const grad = ctx.createLinearGradient(0, y, 0, H - padB);
+    const deadShare = b.n ? b.dead / b.n : 0;
+    grad.addColorStop(0, deadShare > 0.6 ? "#f0564f" : deadShare > 0.35 ? "#f5a623" : "#b8e62e");
+    grad.addColorStop(1, "rgba(20,26,12,.25)");
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    const r = 6, w2 = bw / 2;
+    ctx.moveTo(x - w2, H - padB); ctx.lineTo(x - w2, y + r); ctx.arc(x - w2 + r, y + r, r, Math.PI, Math.PI * 1.5);
+    ctx.lineTo(x + w2 - r, y); ctx.arc(x + w2 - r, y + r, r, Math.PI * 1.5, 0);
+    ctx.lineTo(x + w2, H - padB); ctx.closePath(); ctx.fill();
+    if (i === hover){ ctx.strokeStyle = "rgba(237,243,220,.7)"; ctx.lineWidth = 1.6; ctx.stroke(); }
+    ctx.fillStyle = "#d9e4c3"; ctx.font = "700 11.5px -apple-system, sans-serif";
+    const lab = fmtUSD(b.medLiq);
+    ctx.fillText(lab, Math.min(Math.max(x - ctx.measureText(lab).width / 2, 0), W - 44), Math.max(y - 7, 11));
+    ctx.fillStyle = "#7e8c66"; ctx.font = "11px -apple-system, sans-serif";
+    const xl = b.label;
+    ctx.fillText(xl, Math.min(Math.max(x - ctx.measureText(xl).width / 2, 0), W - ctx.measureText(xl).width), H - 8);
+  });
+}
+
+function bindCharts(used){
+  const bind = (cvId, tipId, draw, fmt) => {
+    const cv = $(cvId), tip = $(tipId);
+    const move = clientX => {
+      if (!used.length) return;
+      const r = cv.getBoundingClientRect();
+      let i = Math.floor(((clientX - r.left - 8) / (r.width - 18)) * used.length);
+      i = Math.max(0, Math.min(used.length - 1, i));
+      draw(i, used);
+      tip.innerHTML = fmt(used[i]);
+      tip.style.opacity = 1;
+      const x = (i + 0.5) / used.length * r.width;
+      tip.style.left = Math.min(Math.max(x + 10, 4), r.width - tip.offsetWidth - 4) + "px";
+      tip.style.top = "6px";
+    };
+    cv.addEventListener("mousemove", e => move(e.clientX));
+    cv.addEventListener("touchmove", e => move(e.touches[0].clientX), { passive: true });
+    const leave = () => { tip.style.opacity = 0; draw(null, used); };
+    cv.addEventListener("mouseleave", leave); cv.addEventListener("touchend", leave);
+  };
+  bind("#curveChart", "#curveTip", drawCurve, b =>
+    "<b>" + b.label + " old</b> · " + b.n + " launches<br><span class='g'>Alive " + Math.round((b.alivePct || 0) * 100) + "%</span> · Fading " + Math.round(b.n ? b.fading / b.n * 100 : 0) + "% · <span class='r'>Dead " + Math.round(b.n ? b.dead / b.n * 100 : 0) + "%</span>");
+  bind("#liqChart", "#liqTip", drawLiq, b =>
+    "<b>" + b.label + " old</b> · " + b.n + " launches<br>Median liquidity <span class='g'>" + fmtUSD(b.medLiq) + "</span>");
+  window.addEventListener("resize", () => { drawCurve(null, used); drawLiq(null, used); });
+}
+</script>
+<script>
+"use strict";
+/* ---------------- live firehose ---------------- */
+async function loadFeed(){
+  const box = $("#feed"), st = $("#feedStatus");
+  try{
+    const d = await gtGet("/networks/solana/new_pools?page=1&include=base_token");
+    const names = {};
+    (d.included || []).forEach(t => { if (t.type === "token") names[t.attributes.address] = t.attributes; });
+    const now = Date.now() / 1000;
+    const rows = (d.data || []).slice(0, 10).map(p => {
+      const a = p.attributes;
+      const baseAddr = ((p.relationships || {}).base_token || {}).data ? p.relationships.base_token.data.id.replace("solana_", "") : "";
+      const tok = names[baseAddr] || {};
+      const created = a.pool_created_at ? Date.parse(a.pool_created_at) / 1000 : now;
+      const mins = Math.max(0, Math.round((now - created) / 60));
+      return { addr: a.address, name: a.name || "", sym: tok.symbol || "", liq: parseFloat(a.reserve_in_usd || 0), mins };
+    });
+    if (!rows.length) throw new Error("empty");
+    box.innerHTML = rows.map(r =>
+      "<a class='feedrow' href='https://www.geckoterminal.com/solana/pools/" + r.addr + "' target='_blank' rel='noopener'><div class='fi'><div class='fn'>" +
+      esc(r.name || "New pool") + (r.sym ? " <span style='color:var(--muted); font-weight:700;'>$" + esc(r.sym) + "</span>" : "") +
+      "</div><div class='fm'>Liquidity " + fmtUSD(r.liq) + " · Solana · via CoinGecko</div></div><span class='fa'>" +
+      (r.mins < 1 ? "just now" : r.mins < 60 ? r.mins + " min old" : Math.floor(r.mins / 60) + "h " + (r.mins % 60) + "m old") + "</span></a>").join("");
+    st.textContent = "Live from CoinGecko's new-pool feed · refreshes every minute · tap a row to open it on GeckoTerminal";
+    st.className = "status";
+  }catch(e){
+    box.innerHTML = "";
+    st.textContent = "The live firehose is rate-limited right now (CoinGecko's free tier is shared). It retries automatically — or add your own API key in section 07.";
+    st.className = "status err";
+  }
+}
+
+/* ---------------- vital signs ---------------- */
+const CURVES = { "pump-fun": "Pump.fun", "letsbonk-fun": "letsBONK", "moonshot": "Moonshot", "raydium-launchlab": "Raydium LaunchLab", "boop-fun": "Boop.fun", "meteora-dbc": "Meteora DBC" };
+const AMMS = { "pumpswap": 1, "raydium": 1, "orca": 1, "meteora": 1, "meteora-dlmm": 1, "raydium-clmm": 1, "pancakeswap-v3-solana": 1, "fluxbeam": 1, "meteora-damm-v2": 1 };
+
+async function fetchTokenPools(mint){
+  const d = await gtGet("/networks/solana/tokens/" + mint + "/pools?page=1");
+  let name = "", sym = "";
+  (d.included || []).forEach(t => {
+    if (t.type === "token" && t.attributes.address === mint){ name = t.attributes.name || ""; sym = t.attributes.symbol || ""; }
+  });
+  const pools = (d.data || []).map(p => {
+    const a = p.attributes, tx = a.transactions && a.transactions.h24 || {};
+    return { addr: a.address, dex: ((p.relationships || {}).dex || {}).data ? p.relationships.dex.data.id : "",
+      created: a.pool_created_at ? Date.parse(a.pool_created_at) / 1000 : null,
+      liq: parseFloat(a.reserve_in_usd || 0), vol24: parseFloat((a.volume_usd || {}).h24 || 0),
+      txns: (parseInt(tx.buys) || 0) + (parseInt(tx.sells) || 0), price: parseFloat(a.base_token_price_usd || 0) };
+  }).filter(p => p.addr);
+  return { pools, name, sym };
+}
+
+async function poolATH(poolAddr){
+  const d = await gtGet("/networks/solana/pools/" + poolAddr + "/ohlcv/day?aggregate=1&limit=1000");
+  const list = (d.data && d.data.attributes && d.data.attributes.ohlcv_list) || [];
+  let ath = 0;
+  list.forEach(c => { if (+c[2] > ath) ath = +c[2]; });
+  return ath;
+}
+
+async function checkVitals(){
+  const mint = $("#mint").value.trim();
+  const st = $("#vitalStatus"), btn = $("#check");
+  $("#vitals").classList.remove("show");
+  if (!/^[1-9A-HJ-NP-Za-km-z]{32,48}$/.test(mint)){ st.textContent = "That doesn't look like a Solana mint address."; st.className = "status err"; return; }
+  btn.disabled = true; st.className = "status"; st.textContent = "Reading this token's pools from CoinGecko…";
+  try{
+    const { pools, name, sym } = await fetchTokenPools(mint);
+    if (!pools.length) throw Object.assign(new Error("notfound"), { code: 404 });
+    const deepest = [...pools].sort((a,b) => b.liq - a.liq)[0];
+    const dated = pools.filter(p => p.created);
+    const first = dated.length ? dated.reduce((a,b) => a.created < b.created ? a : b) : null;
+    const now = Date.now() / 1000;
+    const ageDays = first ? Math.max(0, (now - first.created) / 86400) : null;
+    const status = statusOf(deepest.liq, deepest.txns);
+    let ath = 0;
+    try{ ath = await poolATH(deepest.addr); }catch(e){ /* ATH is a bonus; carry on without it */ }
+    const fromAth = ath > 0 && deepest.price > 0 ? deepest.price / ath - 1 : null;
+    const graduated = first && CURVES[first.dex] && pools.some(p => AMMS[p.dex]);
+
+    $("#vName").textContent = (name || sym || "Unknown token") + (sym ? " · $" + sym : "");
+    const pill = { alive: "<span class='pill alive'>ALIVE</span>", fading: "<span class='pill fading'>FADING</span>", dead: "<span class='pill dead'>DEAD</span>" }[status];
+    $("#vVerdict").innerHTML = pill;
+    $("#vMeta").textContent = (first ? "born " + fmtDate(first.created) + (CURVES[first.dex] ? " on " + CURVES[first.dex] : "") : "birth pool unknown") + " · deepest pool on " + (deepest.dex || "—");
+    $("#vAge").textContent = ageDays == null ? "—" : fmtAge(ageDays);
+    $("#vLiq").textContent = fmtUSD(deepest.liq);
+    $("#vLiqSub").textContent = "survival bar is $10K";
+    $("#vTx").textContent = deepest.txns.toLocaleString("en-US");
+    $("#vVol").textContent = fmtUSD(deepest.vol24);
+    $("#vAth").textContent = fromAth == null ? "—" : (fromAth * 100).toFixed(1) + "%";
+    $("#vAthSub").textContent = ath > 0 ? "ATH " + (ath >= 0.01 ? "$" + ath.toPrecision(3) : "$" + ath.toPrecision(2)) + " on this pool" : "no candle history";
+    $("#vGrad").textContent = graduated ? "Yes" : (first && CURVES[first.dex] ? "No" : "—");
+    $("#vGradSub").textContent = graduated ? "has a full-AMM pool" : (first && CURVES[first.dex] ? "still on the curve / curve only" : "not a launchpad curve token");
+    $("#vitals").classList.add("show");
+    st.textContent = "Live data · judged by the study's rules: alive = ≥ $10K liquidity and ≥ 10 trades in 24h; dead = under $1K liquidity.";
+  }catch(err){
+    if (err.code === 404) st.textContent = "No Solana pools found for that mint on CoinGecko. Check the address.";
+    else st.textContent = "CoinGecko's free data limit is busy right now — wait ~30 seconds and try again, or add your own API key below.";
+    st.className = "status err";
+  }finally{ btn.disabled = false; }
+}
+
+/* wiring */
+$("#check").addEventListener("click", checkVitals);
+$("#mint").addEventListener("keydown", e => { if (e.key === "Enter") checkVitals(); });
+$("#savekey").addEventListener("click", () => {
+  const v = $("#apikey").value.trim();
+  try{ if (v) localStorage.setItem("decaycurve_cg_key", v); else localStorage.removeItem("decaycurve_cg_key"); }catch(e){}
+  cache.clear();
+  $("#vitalStatus").textContent = v ? "Key saved — this browser will use the keyed CoinGecko API." : "Key cleared.";
+  $("#vitalStatus").className = "status";
+  loadFeed();
+});
+if (apiKey()) $("#apikey").value = apiKey();
+renderCohort();
+loadFeed();
+setInterval(loadFeed, 60000);
+</script>
+</body>
+</html>
